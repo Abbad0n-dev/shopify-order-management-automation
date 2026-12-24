@@ -1,0 +1,112 @@
+{
+  "name": "E-commerce Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e5afe6be-4c34-46c8-ac72-c33983bc72d6",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06dea0eb-e4a4-4bcc-9bef-9385fc3616be",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow?.name ?? 'Unknown workflow' }}",
+              "type": "string"
+            },
+            {
+              "id": "705fc120-11ad-4a5c-9627-863ccf736571",
+              "name": "failed_node",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? 'Unknown node' }}",
+              "type": "string"
+            },
+            {
+              "id": "2f271122-9c9c-40ed-b085-1e170b738782",
+              "name": "error_message",
+              "value": "={{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'Unknown error' }}",
+              "type": "string"
+            },
+            {
+              "id": "31a254b2-6824-49cb-a975-ff8dbd1b3ab2",
+              "name": "execution_url",
+              "value": "={{ $json.execution?.url ?? 'Not available' }}",
+              "type": "string"
+            },
+            {
+              "id": "38f44133-9d7e-4746-a76c-dd6f1d388799",
+              "name": "error_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6df04105-85cc-41d4-ae87-a040a69bc4f0",
+      "name": "Prepare Error Details"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚨 Workflow Execution Failed  Workflow: {{ $json.workflow_name }} Failed node: {{ $json.failed_node }} Error: {{ $json.error_message }} Time: {{ $json.error_at }} Execution: {{ $json.execution_url }}  Action required: Please investigate.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3908e328-0686-4c01-b950-d4b8c98de257",
+      "name": "Notify Manager About System Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Error Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Error Details": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager About System Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

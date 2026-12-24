@@ -1,0 +1,999 @@
+{
+  "name": "E-commerce Order Management Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "shopify-orders",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        16
+      ],
+      "id": "75d311d9-9c03-42e4-b1fa-5cf5df93cfd9",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "77292901-d435-4deb-80eb-a2b03f772fd9",
+              "name": "=order_id",
+              "value": "={{ $json.body.admin_graphql_api_id?.match(/^gid:\\/\\/shopify\\/Order\\/(\\d+)$/)?.[1] ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "abfdfbc3-0fb6-454f-b88c-38dceacc5a3b",
+              "name": "=customer_name",
+              "value": "={{ [$json.body.customer?.first_name, $json.body.customer?.last_name].filter(Boolean).join(' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "1065fb10-9fd7-42bf-a5aa-d0ce5e8d82eb",
+              "name": "=email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "0173df35-f3b1-43cd-a0fe-175e7a364de6",
+              "name": "=total",
+              "value": "={{ $json.body.total_price == null || String($json.body.total_price).trim() === '' ? null : Number($json.body.total_price) }}",
+              "type": "number"
+            },
+            {
+              "id": "09e8f1e5-08b0-4c21-9a3c-77160a8e1d6f",
+              "name": "=payment_status",
+              "value": "={{ $json.body.financial_status }}",
+              "type": "string"
+            },
+            {
+              "id": "cf0c71cd-840a-4396-8852-bd4321b8ca64",
+              "name": "currency",
+              "value": "={{ $json.body.currency }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "35addf22-dd87-453c-8639-66188270f15c",
+      "name": "Normalize Order Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4f7b7031-5b9e-4d72-8aed-562c4ca9d47f",
+              "leftValue": "={{ $json.order_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9ed1494f-8b81-4f24-8114-9ad0dd6e6435",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "c1dfba29-daa8-4225-82a7-e2ff82cc4662",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "98af7c71-9671-49c8-8d3e-14483f354265",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b0327203-5bc6-40e8-8edb-a2ae428eb250",
+              "leftValue": "={{ $json.currency }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "dfcbe2bd-94d3-4503-b2a7-c9151528f4c8",
+      "name": "Validate Order Data"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "email": "={{ $json.email }}",
+            "total": "={{ Number($json.total) }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "currency": "={{ $json.currency }}",
+            "notification_status": "={{ $json.notification_status }}",
+            "created_at": "={{ DateTime.fromISO($json.created_at).setZone('Europe/Prague').toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notification_status",
+              "displayName": "notification_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1632,
+        -272
+      ],
+      "id": "9b8fb6e5-6196-48da-9f4d-4bd25387e33a",
+      "name": "Save Order to Google Sheets"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=📦 New Order Received\n\nOrder ID: {{ $json.order_id }}\nCustomer: {{ $json.customer_name }}\nTotal: {{ $json.total }} {{ $json.currency }}\nPayment status: {{ $json.payment_status }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2064,
+        -272
+      ],
+      "id": "8e50835b-9d86-4424-9bee-c4bf5e1c5f4a",
+      "name": "Notify Manager About New Order",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "notes": "Retries Telegram notification up to 3 times with a 2-second delay. Stops workflow if all attempts fail."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6c0d15a-02d4-470b-a812-846adbc369b9",
+              "name": "error_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "9db7d635-05b8-4ba7-8cd4-62e21a5db847",
+              "name": "error_reason",
+              "value": "={{ [\n  !$json.order_id ? 'Missing order ID' : '',\n  !($json.email || '').includes('@') ? 'Invalid email' : '',\n  $json.total == null ? 'Missing total' : '',\n  $json.total < 0 ? 'Negative total' : '',\n  !($json.currency || '').trim() ? 'Missing currency' : ''\n].filter(Boolean).join('; ') }}",
+              "type": "string"
+            },
+            {
+              "id": "962559f3-fcca-477e-939e-1ab213f8bdfd",
+              "name": "error_status",
+              "value": "pending",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        928,
+        144
+      ],
+      "id": "37c652d4-215c-485f-951f-6b57e6e249b9",
+      "name": "Prepare Validation Error"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Validation Errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "customer_name": "={{ $json.customer_name }}",
+            "email": "={{ $json.email }}",
+            "total": "={{ $json.total }}",
+            "payment_status": "={{ $json.payment_status }}",
+            "error_at": "={{ $json.error_at }}",
+            "error_reason": "={{ $json.error_reason }}",
+            "error_status": "={{ $json.error_status }}",
+            "currency": "={{ $json.currency }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_at",
+              "displayName": "error_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_reason",
+              "displayName": "error_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_status",
+              "displayName": "error_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        144
+      ],
+      "id": "1d05deb6-ddbe-42c1-9989-ae84ee3d348d",
+      "name": "Save Validation Error"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=⚠️ Order Validation Failed\n\nOrder ID: {{ $json.order_id }}\nError time: {{ $json.error_at }}\nReason: {{ $json.error_reason }}\nStatus: {{ $json.error_status }}\n\nAction required: Please review the validation error log.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        144
+      ],
+      "id": "9e776d4d-253b-4f9c-8096-1089d0fab5c7",
+      "name": "Notify Manager About Validation Error"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Orders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order_id": "={{ $json.order_id }}",
+            "notification_status": "={{ $json.notification_status }}"
+          },
+          "matchingColumns": [
+            "order_id"
+          ],
+          "schema": [
+            {
+              "id": "order_id",
+              "displayName": "order_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "payment_status",
+              "displayName": "payment_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "notification_status",
+              "displayName": "notification_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2560,
+        -272
+      ],
+      "id": "3e7ad420-fbbe-45d7-86a6-11461d52ff5e",
+      "name": "Mark Notification as Sent"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst item = $input.first();\n\nconst received = item.json.headers?.['x-shopify-hmac-sha256'];\nconst calculated = item.json.calculated_hmac;\n\nlet valid = false;\n\nif (\n  typeof received === 'string' &&\n  typeof calculated === 'string'\n) {\n  const a = Buffer.from(received, 'utf8');\n  const b = Buffer.from(calculated, 'utf8');\n\n  valid = a.length === b.length &&\n    crypto.timingSafeEqual(a, b);\n}\n\nitem.json.hmac_valid = valid;\n\nreturn [item];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "ef824b56-e981-4d91-8190-3613dea61274",
+      "name": "Verify Shopify HMAC"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "dataPropertyName": "calculated_hmac",
+        "encoding": "base64"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -304,
+        16
+      ],
+      "id": "9091cead-f4ad-4f3c-a93b-9dbcbdf3cb34",
+      "name": "Calculate Shopify HMAC"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b6eaf38a-6587-4871-b35e-f812d78833cf",
+              "leftValue": "={{ $json.hmac_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        112,
+        16
+      ],
+      "id": "0e1e8e6e-c622-42a8-92cc-4febfcefcc1f",
+      "name": "Is HMAC Valid?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"Invalid Shopify HMAC signature\"\n}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        224
+      ],
+      "id": "52feed43-a470-4075-bf6d-25c47e1b71af",
+      "name": "Reject Invalid HMAC"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"received\": true\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1120,
+        -288
+      ],
+      "id": "bf0d0d4c-9b48-4dc3-a854-c2d37691f1c1",
+      "name": "Acknowledge Shopify Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO orders (\n    order_id,\n    customer_name,\n    email,\n    total,\n    payment_status,\n    currency\n)\nVALUES ($1, $2, $3, $4, $5, $6)\nON CONFLICT (order_id) DO NOTHING\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [\n  $json.order_id,\n  $json.customer_name,\n  $json.email,\n  $json.total,\n  $json.payment_status,\n  $json.currency\n] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        928,
+        -288
+      ],
+      "id": "09c81565-3b10-4ab5-bb9b-d9568cd16b31",
+      "name": "Save Order to PostgreSQL"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE orders\nSET sheets_status = 'saved'\nWHERE order_id = $1\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$('Save Order to PostgreSQL').item.json.order_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1856,
+        -272
+      ],
+      "id": "d86fc538-fa38-410c-ad3e-2b9c814e7c14",
+      "name": "Mark Sheets as Saved"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE orders\nSET notification_status = 'sent'\nWHERE order_id = $1\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$('Mark Sheets as Saved').item.json.order_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2288,
+        -272
+      ],
+      "id": "6fc45eea-feed-403a-a863-3877e6c91501",
+      "name": "Mark Notification as Sent in PostgreSQL"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8786398b-861f-46d8-beeb-cdf99c83f683",
+              "leftValue": "={{ typeof $json.order_id === 'string' && $json.order_id.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1328,
+        -288
+      ],
+      "id": "45b83308-37de-4040-af23-cff30b1ad1b3",
+      "name": "Is Order Inserted?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"received\": true,\n  \"validation\": \"failed\"\n}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1472,
+        144
+      ],
+      "id": "06c30547-a212-41ac-b4e1-5b5b981b15da",
+      "name": "Acknowledge Validation Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Calculate Shopify HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Order Data": {
+      "main": [
+        [
+          {
+            "node": "Validate Order Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Order Data": {
+      "main": [
+        [
+          {
+            "node": "Save Order to PostgreSQL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Order to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Mark Sheets as Saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Validation Error": {
+      "main": [
+        [
+          {
+            "node": "Save Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Validation Error": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Manager About New Order": {
+      "main": [
+        [
+          {
+            "node": "Mark Notification as Sent in PostgreSQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Shopify HMAC": {
+      "main": [
+        [
+          {
+            "node": "Is HMAC Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Shopify HMAC": {
+      "main": [
+        [
+          {
+            "node": "Verify Shopify HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is HMAC Valid?": {
+      "main": [
+        [
+          {
+            "node": "Normalize Order Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Invalid HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Shopify Webhook": {
+      "main": [
+        [
+          {
+            "node": "Is Order Inserted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Order to PostgreSQL": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge Shopify Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Sheets as Saved": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager About New Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Notification as Sent in PostgreSQL": {
+      "main": [
+        [
+          {
+            "node": "Mark Notification as Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Order Inserted?": {
+      "main": [
+        [
+          {
+            "node": "Save Order to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Validation Error": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager About Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": [],
+  "tags": []
+}
