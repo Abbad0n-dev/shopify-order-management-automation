@@ -56,3 +56,29 @@ This is a tested portfolio prototype, not an exactly-once delivery system. Concu
 ## Stack
 
 n8n · Shopify · PostgreSQL · Google Sheets · Telegram · Docker · JavaScript · SQL · Webhooks · HMAC
+
+## Workflow Screenshots
+
+### Main Order Processing
+![Main Workflow](screenshots/01-main-workflow.jpg)
+
+### Automated Order Recovery
+![Recovery Workflow](screenshots/02-recovery-workflow.jpg)
+
+### Global Error Handling
+![Global Error Handler](screenshots/03-global-error-handler.jpg)
+
+### Successful Shopify Order Execution
+![Successful Execution](screenshots/04-successful-execution.jpg)
+
+## Telegram Notifications
+
+### New Order Received
+![New Order](screenshots/05-telegram-new-order.jpg)
+
+### Automated Order Recovery
+![Recovered Order](screenshots/06-telegram-recovery.jpg)
+
+### Validation Error Alert
+![Validation Error](screenshots/07-telegram-validation-error.jpg)
+
